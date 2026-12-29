@@ -26,15 +26,27 @@ def spendable_balance(account, posting_date):
 	return min(flt(get_balance_on(account=account, date=posting_date)), flt(get_balance_on(account=account, date=today())))
 
 
+def is_installed():
+	"""False until the migrate has created the Petty Cash documents on this site.
+
+	The guards in controls.py run on every Journal Entry and Payment Entry. Between an update
+	of the code and its migrate (or after a migrate that failed part-way) the documents are
+	not there yet, and those guards must then stand aside, not stop every posting.
+	"""
+	return bool(frappe.db.table_exists("Petty Cash Fund"))
+
+
 def fund_of_account(account):
 	"""The fund that owns this cash account, or None."""
-	if not account:
+	if not account or not is_installed():
 		return None
 	return frappe.db.get_value("Petty Cash Fund", {"cash_account": account}, ["name", "status", "imprest_limit"], as_dict=True)
 
 
 def fund_accounts():
 	"""All cash accounts that belong to a fund."""
+	if not is_installed():
+		return set()
 	return set(frappe.get_all("Petty Cash Fund", pluck="cash_account"))
 
 

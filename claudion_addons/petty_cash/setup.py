@@ -86,7 +86,9 @@ def create_default_workflow():
 		"workflow_state_field": "workflow_state",
 		"states": [{"state": s, "doc_status": str(d), "allow_edit": r} for s, d, r, _st in states],
 		"transitions": [
-			{"state": a, "action": b, "next_state": c, "allowed": r, "allow_self_approval": 0}
+			# Whoever raised an entry may send it for approval and revise it, but may not
+			# approve it himself.
+			{"state": a, "action": b, "next_state": c, "allowed": r, "allow_self_approval": 0 if b == "Approve" else 1}
 			for a, b, c, r in transitions
 		],
 	}).insert(ignore_permissions=True)
