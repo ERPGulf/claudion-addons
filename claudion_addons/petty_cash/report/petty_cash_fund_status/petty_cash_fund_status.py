@@ -1,0 +1,36 @@
+# Copyright (c) 2026, ERPGulf and contributors
+# For license information, please see license.txt
+
+"""Every fund: cash held (from the ledger), its float, and the top-up needed to restore it."""
+
+import frappe
+from frappe import _
+from frappe.utils import flt
+
+from claudion_addons.petty_cash.utils import fund_balance
+
+
+def execute(filters=None):
+	filters = frappe._dict(filters or {})
+	conditions = {k: filters[k] for k in ("company", "status") if filters.get(k)}
+	funds = frappe.get_all("Petty Cash Fund", filters=conditions,
+		fields=["name", "custodian", "custodian_name", "cash_account", "status", "imprest_limit"], order_by="name")
+	data = []
+	for f in funds:
+		balance = fund_balance(f.cash_account, filters.as_on)
+		data.append({**f, "balance": balance, "top_up": max(flt(f.imprest_limit) - balance, 0),
+			"used_pct": (1 - balance / flt(f.imprest_limit)) * 100 if flt(f.imprest_limit) else 0})
+	return columns(), data
+
+
+def columns():
+	return [
+		{"fieldname": "name", "label": _("Fund"), "fieldtype": "Link", "options": "Petty Cash Fund", "width": 200},
+		{"fieldname": "custodian_name", "label": _("Custodian"), "fieldtype": "Data", "width": 160},
+		{"fieldname": "cash_account", "label": _("Cash Account"), "fieldtype": "Link", "options": "Account", "width": 220},
+		{"fieldname": "status", "label": _("Status"), "fieldtype": "Data", "width": 90},
+		{"fieldname": "imprest_limit", "label": _("Imprest Limit"), "fieldtype": "Currency", "width": 130},
+		{"fieldname": "balance", "label": _("Cash Held"), "fieldtype": "Currency", "width": 130},
+		{"fieldname": "top_up", "label": _("Top-up Needed"), "fieldtype": "Currency", "width": 130},
+		{"fieldname": "used_pct", "label": _("Used %"), "fieldtype": "Percent", "width": 90},
+	]

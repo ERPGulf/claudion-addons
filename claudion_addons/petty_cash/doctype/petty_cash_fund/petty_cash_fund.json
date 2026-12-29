@@ -1,0 +1,220 @@
+{
+ "actions": [],
+ "autoname": "field:fund_name",
+ "creation": "2026-12-29 09:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "fund_name",
+  "company",
+  "custodian",
+  "custodian_name",
+  "column_break_main",
+  "cash_account",
+  "status",
+  "default_cost_center",
+  "vat_account",
+  "limits_section",
+  "imprest_limit",
+  "voucher_limit",
+  "column_break_limits",
+  "self_approval_limit",
+  "receipt_required_above",
+  "accounts_section",
+  "bank_accounts",
+  "column_break_accounts",
+  "expense_accounts"
+ ],
+ "fields": [
+  {
+   "fieldname": "fund_name",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Fund Name",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "in_standard_filter": 1,
+   "label": "Company",
+   "options": "Company",
+   "remember_last_selected_value": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "custodian",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Custodian",
+   "options": "Employee",
+   "reqd": 1
+  },
+  {
+   "fetch_from": "custodian.employee_name",
+   "fieldname": "custodian_name",
+   "fieldtype": "Data",
+   "label": "Custodian Name",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_main",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "A Cash-type account used by this fund only. Its ledger balance is the cash the custodian holds.",
+   "fieldname": "cash_account",
+   "fieldtype": "Link",
+   "label": "Cash Account",
+   "options": "Account",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "default": "Active",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Status",
+   "options": "Active\nSuspended\nClosed",
+   "reqd": 1
+  },
+  {
+   "fieldname": "default_cost_center",
+   "fieldtype": "Link",
+   "label": "Default Cost Center",
+   "options": "Cost Center"
+  },
+  {
+   "description": "Where claimable VAT on expense vouchers is posted",
+   "fieldname": "vat_account",
+   "fieldtype": "Link",
+   "label": "Input VAT Account",
+   "options": "Account"
+  },
+  {
+   "fieldname": "limits_section",
+   "fieldtype": "Section Break",
+   "label": "Limits"
+  },
+  {
+   "description": "The most cash this fund may hold. A withdrawal cannot take it above this.",
+   "fieldname": "imprest_limit",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Imprest Limit (Float)",
+   "options": "Company:company:default_currency",
+   "reqd": 1
+  },
+  {
+   "description": "0 = no limit. Bigger expenses go through a Purchase Invoice.",
+   "fieldname": "voucher_limit",
+   "fieldtype": "Currency",
+   "label": "Limit per Expense Voucher",
+   "options": "Company:company:default_currency"
+  },
+  {
+   "fieldname": "column_break_limits",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "0 = the custodian can never submit (approve) entries of this fund.",
+   "fieldname": "self_approval_limit",
+   "fieldtype": "Currency",
+   "label": "Custodian May Submit Own Entries Up To",
+   "options": "Company:company:default_currency"
+  },
+  {
+   "default": "50",
+   "description": "An expense line above this amount (with VAT) needs a receipt attached.",
+   "fieldname": "receipt_required_above",
+   "fieldtype": "Currency",
+   "label": "Receipt Required Above",
+   "options": "Company:company:default_currency"
+  },
+  {
+   "fieldname": "accounts_section",
+   "fieldtype": "Section Break",
+   "label": "Allowed Accounts"
+  },
+  {
+   "description": "Banks this fund may withdraw from and deposit to. Empty = any Bank account of the company.",
+   "fieldname": "bank_accounts",
+   "fieldtype": "Table",
+   "label": "Bank Accounts",
+   "options": "Petty Cash Fund Bank"
+  },
+  {
+   "fieldname": "column_break_accounts",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "Expense accounts this fund may pay. Empty = any Expense account of the company.",
+   "fieldname": "expense_accounts",
+   "fieldtype": "Table",
+   "label": "Expense Accounts",
+   "options": "Petty Cash Fund Account"
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-29 09:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Petty Cash",
+ "name": "Petty Cash Fund",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Accounts Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Accounts User",
+   "share": 1
+  },
+  {
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Petty Cash Custodian",
+   "share": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "search_fields": "custodian,company",
+ "show_title_field_in_link": 0,
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "fund_name",
+ "track_changes": 1
+}

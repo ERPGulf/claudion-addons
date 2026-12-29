@@ -10,15 +10,21 @@ app_license = "mit"
 #   quotation_fields/             Cost Center, Project and Sales Team on Quotation
 #   purchase_invoice_date_check/  Purchase invoice date check: block or warn
 #   supplier_payment_request/     Supplier Payment Request
+#   petty_cash/                   Petty cash / imprest funds
 #   claudion_addons/              Claudion Add-on Settings, Customer Statement of Account
 
+before_install = [
+    "claudion_addons.petty_cash.patches.create_custodian_role.create_role",
+]
 after_install = [
     "claudion_addons.quotation_fields.custom_fields.setup_custom_fields",
     "claudion_addons.supplier_payment_request.setup.after_install",
+    "claudion_addons.petty_cash.setup.after_install",
 ]
 after_migrate = [
     "claudion_addons.quotation_fields.custom_fields.setup_custom_fields",
     "claudion_addons.supplier_payment_request.setup.setup_custom_fields",
+    "claudion_addons.petty_cash.setup.setup",
 ]
 
 doc_events = {
@@ -30,6 +36,14 @@ doc_events = {
         "on_submit": "claudion_addons.supplier_payment_request.payment_entries.on_payment_entry_submit",
         "on_cancel": "claudion_addons.supplier_payment_request.payment_entries.on_payment_entry_cancel",
         "on_trash": "claudion_addons.supplier_payment_request.payment_entries.on_payment_entry_trash",
+        # Petty cash: paying from / into a fund's cash account (controls.py)
+        "validate": "claudion_addons.petty_cash.controls.payment_entry_validate",
+        "before_submit": "claudion_addons.petty_cash.controls.payment_entry_before_submit",
+    },
+    # Petty cash: a fund's cash account is posted only through a Petty Cash Entry
+    "Journal Entry": {
+        "validate": "claudion_addons.petty_cash.controls.journal_entry_validate",
+        "before_cancel": "claudion_addons.petty_cash.controls.journal_entry_before_cancel",
     },
 }
 

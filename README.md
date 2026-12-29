@@ -12,6 +12,7 @@ The app name is `claudion_addons`. It needs ERPNext; everything below sits on to
 | [Cost Center, Project and Sales Team on Quotation](#cost-center-project-and-sales-team-on-quotation) | The Quotation form |
 | [Purchase invoice date check, block or warn](#purchase-invoice-date-check) | *Claudion Add-on Settings* |
 | [Supplier Payment Request](#supplier-payment-request) | Its own document, *Supplier Payment Request* |
+| [Petty Cash](#petty-cash) | *Petty Cash Fund* and *Petty Cash Entry* |
 
 ## Customer Statement of Account
 
@@ -123,6 +124,41 @@ When a linked payment entry is cancelled, or a draft is deleted, the row goes ba
 | Raise, approve, reject, cancel a request | The site's Workflow and Role Permission Manager | Accounts User raises; Accounts Manager approves and cancels |
 | Create the payment entries | Create permission on Payment Entry | Whoever can create Payment Entries today |
 | Which companies a user sees | User Permissions on Company | No restriction |
+
+## Petty Cash
+
+Imprest funds: each fund has one custodian, its own cash account and a fixed float. Users never key a Journal Entry for petty cash: every movement is a *Petty Cash Entry* that posts its own Journal Entry on submit, so ledgers, reports and bank reconciliation stay standard.
+
+**Set-up (per company)**
+
+- Under *Cash In Hand*, add one **Cash**-type account per custodian, for example *Petty Cash - Jeddah - Ahmed*. A cash account can belong to one fund only.
+- Create a *Petty Cash Fund* for each: custodian, cash account, imprest limit, limit per expense voucher, the amount up to which the custodian may submit his own entries, the amount above which a receipt is required, the input VAT account, and optionally the banks and expense accounts the fund may use (empty = any of the company).
+- Give custodians the role **Petty Cash Custodian**.
+- Fund each one with a *Cash Withdrawal* entry (this is also the go-live opening balance).
+
+**Petty Cash Entry types**
+
+| Type | Posts |
+| --- | --- |
+| Expense Voucher | Debit each line's expense account (and input VAT), credit the fund's cash |
+| Cash Withdrawal | Debit the fund's cash, credit the bank (top-up / replenishment) |
+| Bank Deposit | Debit the bank, credit the fund's cash |
+| Cash Transfer | Debit the other fund's cash, credit this fund's cash |
+
+**Controls**
+
+- Only an Active fund can be used; a fund can only be closed when its cash is zero.
+- Cash cannot go negative: a payment is checked against the balance on its posting date and today, whichever is lower. No future dates.
+- A withdrawal or incoming transfer cannot take a fund above its imprest limit.
+- Expense lines: only the fund's allowed accounts, cost center required, receipt required above the fund's amount, VAT only with supplier name, VAT number and invoice number, and the same supplier invoice cannot be entered twice.
+- The custodian cannot approve his own entries above the fund's self-approval amount.
+- A fund's cash account cannot be used in a manual Journal Entry, and a Journal Entry posted by a Petty Cash Entry can only be cancelled by cancelling that entry.
+
+**Cash given to employees** is not a Petty Cash Entry: use the HRMS *Employee Advance*, paid by a Payment Entry from the fund's cash account, and settle it with an *Expense Claim* (unspent cash returned into the fund's cash account). Such payments need an Active fund and enough cash; bank-to-fund Internal Transfers are refused (use a Cash Withdrawal or Bank Deposit).
+
+**Approval**: a starting workflow *Petty Cash Entry Approval* is created once (custodian or Accounts User submits for approval, Accounts Manager approves). Amount bands and approvers differ by client, so edit it on the site; it is not overwritten.
+
+**Reports**: *Petty Cash Fund Status* (cash held, float, top-up needed per fund). The cash book of a fund is the General Ledger of its cash account (button on the fund).
 
 ## Installation
 
