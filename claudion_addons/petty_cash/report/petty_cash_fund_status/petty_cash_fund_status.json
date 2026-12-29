@@ -8,7 +8,7 @@
  "filters": [],
  "idx": 0,
  "is_standard": "Yes",
- "modified": "2026-12-29 09:00:00.000000",
+ "modified": "2026-12-29 14:00:00.000000",
  "modified_by": "Administrator",
  "module": "Petty Cash",
  "name": "Petty Cash Fund Status",
@@ -18,8 +18,17 @@
  "report_name": "Petty Cash Fund Status",
  "report_type": "Script Report",
  "roles": [
-  {"role": "Accounts Manager"},
-  {"role": "Accounts User"},
-  {"role": "Petty Cash Custodian"}
+  {
+   "role": "Accounts Manager"
+  },
+  {
+   "role": "Accounts User"
+  },
+  {
+   "role": "Petty Cash Custodian"
+  },
+  {
+   "role": "Auditor"
+  }
  ]
 }

@@ -12,7 +12,7 @@ The app name is `claudion_addons`. It needs ERPNext; everything below sits on to
 | [Cost Center, Project and Sales Team on Quotation](#cost-center-project-and-sales-team-on-quotation) | The Quotation form |
 | [Purchase invoice date check, block or warn](#purchase-invoice-date-check) | *Claudion Add-on Settings* |
 | [Supplier Payment Request](#supplier-payment-request) | Its own document, *Supplier Payment Request* |
-| [Petty Cash](#petty-cash) | *Petty Cash Fund* and *Petty Cash Entry* |
+| [Petty Cash](#petty-cash) | *Petty Cash Fund*, *Petty Cash Entry* and *Petty Cash Count* |
 
 ## Customer Statement of Account
 
@@ -133,7 +133,8 @@ Imprest funds: each fund has one custodian, its own cash account and a fixed flo
 
 - Under *Cash In Hand*, add one **Cash**-type account per custodian, for example *Petty Cash - Jeddah - Ahmed*. A cash account can belong to one fund only.
 - Create a *Petty Cash Fund* for each: custodian, cash account, imprest limit, limit per expense voucher, the amount up to which the custodian may submit his own entries, the amount above which a receipt is required, the input VAT account, and optionally the banks and expense accounts the fund may use (empty = any of the company).
-- Give custodians the role **Petty Cash Custodian**.
+- Give custodians the role **Petty Cash Custodian**. A user with that role and no accounting role sees only the funds he is custodian of, their entries and their counts.
+- For cash counts, give each fund a **Cash Over / Short Account**.
 - Fund each one with a *Cash Withdrawal* entry (this is also the go-live opening balance).
 
 **Petty Cash Entry types**
@@ -150,6 +151,10 @@ Imprest funds: each fund has one custodian, its own cash account and a fixed flo
 - Only an Active fund can be used; a fund can only be closed when its cash is zero.
 - Cash cannot go negative: a payment is checked against the balance on its posting date and today, whichever is lower. No future dates.
 - A withdrawal or incoming transfer cannot take a fund above its imprest limit.
+- A withdrawal needs its cheque or withdrawal reference and date. A deposit needs the slip number and a copy of the slip attached.
+- A transfer must be acknowledged by the custodian of the receiving fund (button *Acknowledge Receipt*) before it can be approved. Where that custodian has no login, an Accounts Manager acknowledges for him.
+- An entry cannot be dated more than a set number of days back (3 unless changed in *Petty Cash Settings*), except by a user with the role **Petty Cash Backdating**.
+- Funds work in the company currency only.
 - Expense lines: only the fund's allowed accounts, cost center required, receipt required above the fund's amount, VAT only with supplier name, VAT number and invoice number, and the same supplier invoice cannot be entered twice.
 - The custodian cannot approve his own entries above the fund's self-approval amount.
 - A fund's cash account cannot be used in a manual Journal Entry, and a Journal Entry posted by a Petty Cash Entry can only be cancelled by cancelling that entry.
@@ -158,7 +163,34 @@ Imprest funds: each fund has one custodian, its own cash account and a fixed flo
 
 **Approval**: a starting workflow *Petty Cash Entry Approval* is created once (custodian or Accounts User submits for approval, Accounts Manager approves). Amount bands and approvers differ by client, so edit it on the site; it is not overwritten.
 
-**Reports**: *Petty Cash Fund Status* (cash held, float, top-up needed per fund). The cash book of a fund is the General Ledger of its cash account (button on the fund).
+**Approval by amount** (optional, per fund): the fund's *Approval Bands* table says which role must approve an entry up to each amount, with 0 as "no upper limit" for the last row. The approver still needs the Approve action in the workflow, so add a transition for each role used. With no bands, whoever the workflow allows can approve.
+
+**Cash Count**
+
+A *Petty Cash Count* records the cash physically in the box against the books.
+
+- Notes and coins are listed ready to fill in; the form shows the counted total, the book balance on the count date and the difference.
+- It needs a witness who is not the custodian, and the custodian cannot submit his own fund's count.
+- A difference above the amount in *Petty Cash Settings* (50 unless changed) needs a written reason.
+- On submit, a difference is posted to the fund's Cash Over / Short account, so the ledger again equals the cash in the box.
+- A count fixes the books up to its date: after it is submitted, nothing dated on or before the count date can be added to that fund or cancelled. Count at the end of the day, or date the next entry the following day.
+- A fund that has ever held cash can only be closed after a final count dated on or after its last movement.
+
+**Petty Cash Settings** (one per site): days of backdating allowed, how often a fund must be counted, the difference that needs a reason, the low-balance percentage, the days after which an uncleared deposit is reported, and the role that receives the daily alert. Nothing is emailed until that role is set.
+
+**Reports**
+
+| Report | Shows |
+| --- | --- |
+| Petty Cash Fund Status | Each fund: cash held, float, top-up needed, last count and whether a count is overdue |
+| Petty Cash Book | One fund's receipts and payments with opening and closing balance, from the ledger |
+| Petty Cash In Transit | Transfers raised but not yet approved, and whether they are acknowledged |
+| Petty Cash Unmatched Deposits | Bank deposits not yet cleared in bank reconciliation |
+| Petty Cash Count Variance | Every count: book balance, counted, difference and reason |
+| Petty Cash Expense Analysis | Approved expense lines by account, cost centre and project, with VAT |
+| Petty Cash Audit Log | Cancelled entries and counts, and entries approved after their posting date |
+
+**Print formats**: *Petty Cash Voucher* (any Petty Cash Entry) and *Petty Cash Count Sheet*, in English and Arabic with signature boxes.
 
 ## Installation
 

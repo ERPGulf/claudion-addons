@@ -15,6 +15,7 @@ from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
 DOCTYPE = "Petty Cash Entry"
 WORKFLOW_NAME = "Petty Cash Entry Approval"
 CUSTODIAN_ROLE = "Petty Cash Custodian"
+BACKDATING_ROLE = "Petty Cash Backdating"
 
 CUSTOM_FIELDS = {
 	"Journal Entry": [
@@ -28,6 +29,16 @@ CUSTOM_FIELDS = {
 			"print_hide": 1,
 			"insert_after": "voucher_type",
 		},
+		{
+			"fieldname": "petty_cash_count",
+			"fieldtype": "Link",
+			"label": "Petty Cash Count",
+			"options": "Petty Cash Count",
+			"read_only": 1,
+			"no_copy": 1,
+			"print_hide": 1,
+			"insert_after": "petty_cash_entry",
+		},
 	],
 }
 
@@ -38,10 +49,32 @@ def after_install():
 
 
 def setup():
-	"""Field and role. Safe to run any number of times."""
-	if not frappe.db.exists("Role", CUSTODIAN_ROLE):
-		frappe.get_doc({"doctype": "Role", "role_name": CUSTODIAN_ROLE, "desk_access": 1}).insert(ignore_permissions=True)
-	create_custom_fields(CUSTOM_FIELDS, update=True)
+	"""Fields and roles. Safe to run any number of times."""
+	for role in (CUSTODIAN_ROLE, BACKDATING_ROLE):
+		if not frappe.db.exists("Role", role):
+			frappe.get_doc({"doctype": "Role", "role_name": role, "desk_access": 1}).insert(ignore_permissions=True)
+	# The link to a count can only be made once the migrate has created that document.
+	fields = [f for f in CUSTOM_FIELDS["Journal Entry"] if frappe.db.exists("DocType", f["options"])]
+	create_custom_fields({"Journal Entry": fields}, update=True)
+
+
+def give_custodian_read_access():
+	"""Let the custodian role pick accounts, cost centres and projects on its entries.
+
+	A user who holds only the custodian role cannot otherwise choose an expense account or
+	open a form that shows one. This adds a read-only permission for that role, and is done
+	only on a site that actually has a Petty Cash Fund (see PettyCashFund.after_insert), so
+	sites not using petty cash keep their permissions exactly as they are.
+	"""
+	from frappe.permissions import add_permission, update_permission_property
+
+	for doctype in ("Account", "Cost Center", "Project"):
+		if frappe.db.exists("Custom DocPerm", {"parent": doctype, "role": CUSTODIAN_ROLE}) or frappe.db.exists(
+			"DocPerm", {"parent": doctype, "role": CUSTODIAN_ROLE}
+		):
+			continue
+		add_permission(doctype, CUSTODIAN_ROLE, 0)
+		update_permission_property(doctype, CUSTODIAN_ROLE, 0, "select", 1)
 
 
 def create_default_workflow():

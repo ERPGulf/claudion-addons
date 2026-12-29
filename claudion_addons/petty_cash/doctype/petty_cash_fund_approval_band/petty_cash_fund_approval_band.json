@@ -1,0 +1,43 @@
+{
+ "actions": [],
+ "creation": "2026-12-29 14:00:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "upto_amount",
+  "approver_role"
+ ],
+ "fields": [
+  {
+   "columns": 4,
+   "description": "0 = no upper limit",
+   "fieldname": "upto_amount",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Entries Up To",
+   "options": "Company:company:default_currency"
+  },
+  {
+   "columns": 6,
+   "fieldname": "approver_role",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Must Be Approved By",
+   "options": "Role",
+   "reqd": 1
+  }
+ ],
+ "istable": 1,
+ "links": [],
+ "modified": "2026-12-29 14:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Petty Cash",
+ "name": "Petty Cash Fund Approval Band",
+ "owner": "Administrator",
+ "permissions": [],
+ "row_format": "Dynamic",
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": []
+}

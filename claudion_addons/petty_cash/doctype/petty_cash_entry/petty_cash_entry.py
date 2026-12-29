@@ -16,12 +16,16 @@ Nothing depends on workflow state names: approved means submitted.
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import flt
+from frappe.utils import flt, now_datetime
 
 from claudion_addons.petty_cash.utils import (
 	check_active,
+	check_backdating,
+	check_not_counted,
 	check_not_future,
+	custodian_user,
 	fund_balance,
+	lock_fund,
 	spendable_balance,
 )
 
@@ -41,6 +45,8 @@ class PettyCashEntry(Document):
 		self.company = self.fund_doc.company
 		self.cash_account = self.fund_doc.cash_account
 		check_not_future(self.posting_date)
+		check_backdating(self.posting_date)
+		check_not_counted(self.fund, self.posting_date)
 		self.clear_fields_of_other_types()
 
 		{
@@ -58,8 +64,10 @@ class PettyCashEntry(Document):
 			self.lines = []
 		if self.entry_type not in ("Cash Withdrawal", "Bank Deposit"):
 			self.bank_account = self.reference_no = self.reference_date = None
+		if self.entry_type != "Bank Deposit":
+			self.slip = None
 		if self.entry_type != "Cash Transfer":
-			self.to_fund = None
+			self.to_fund = self.acknowledged_by = self.acknowledged_on = None
 
 	def validate_expense_voucher(self):
 		fund = self.fund_doc
@@ -120,6 +128,8 @@ class PettyCashEntry(Document):
 
 	def validate_withdrawal(self):
 		self.validate_bank()
+		if not (self.reference_no and self.reference_date):
+			frappe.throw(_("Enter the cheque or withdrawal reference and its date."))
 		after = fund_balance(self.cash_account) + flt(self.amount)
 		if after > flt(self.fund_doc.imprest_limit):
 			frappe.throw(_("This would bring the fund to {0}, above its imprest limit of {1}. The most you can withdraw now is {2}.").format(
@@ -129,6 +139,8 @@ class PettyCashEntry(Document):
 
 	def validate_deposit(self):
 		self.validate_bank()
+		if not (self.reference_no and self.slip):
+			frappe.throw(_("Enter the deposit slip number and attach a copy of the slip."))
 
 	def validate_transfer(self):
 		if self.to_fund == self.fund:
@@ -139,11 +151,22 @@ class PettyCashEntry(Document):
 			frappe.throw(_("Both funds must belong to the same company."))
 		if fund_balance(to.cash_account) + flt(self.amount) > flt(to.imprest_limit):
 			frappe.throw(_("This would take fund {0} above its imprest limit.").format(self.to_fund))
+		check_not_counted(self.to_fund, self.posting_date)
+		# An acknowledgement is for one amount to one fund: changing either asks for it again.
+		if self.acknowledged_by and not self.is_new() and (
+			self.has_value_changed("amount") or self.has_value_changed("to_fund") or self.has_value_changed("fund")
+		):
+			self.acknowledged_by = self.acknowledged_on = None
 
 	# ------------------------------------------------------------------ submit
 
 	def before_submit(self):
+		lock_fund(self.fund)
 		self.check_self_approval()
+		self.check_approval_band()
+		if self.entry_type == "Cash Transfer" and not self.acknowledged_by:
+			frappe.throw(_("The custodian of {0} must acknowledge this transfer before it can be approved.").format(
+				self.to_fund), title=_("Not Acknowledged"))
 		if self.entry_type in PAYS_OUT:
 			available = spendable_balance(self.cash_account, self.posting_date)
 			if flt(self.amount) > available:
@@ -158,6 +181,17 @@ class PettyCashEntry(Document):
 		custodian_user = frappe.db.get_value("Employee", self.fund_doc.custodian, "user_id")
 		if custodian_user and custodian_user == frappe.session.user and flt(self.amount) > flt(self.fund_doc.self_approval_limit):
 			frappe.throw(_("You are the custodian of {0}, so someone else must approve this entry.").format(self.fund),
+				title=_("Approval Needed"))
+
+	def check_approval_band(self):
+		"""Where the fund sets approval bands, the approver must hold the role of the entry's band."""
+		bands = sorted(self.fund_doc.approval_bands, key=lambda b: flt(b.upto_amount) or float("inf"))
+		if not bands or frappe.session.user == "Administrator":
+			return
+		band = next((b for b in bands if not flt(b.upto_amount) or flt(self.amount) <= flt(b.upto_amount)), bands[-1])
+		if band.approver_role not in frappe.get_roles():
+			frappe.throw(_("An entry of {0} on fund {1} must be approved by a user with the role {2}.").format(
+				frappe.format_value(self.amount, {"fieldtype": "Currency"}), self.fund, frappe.bold(band.approver_role)),
 				title=_("Approval Needed"))
 
 	def on_submit(self):
@@ -205,6 +239,9 @@ class PettyCashEntry(Document):
 
 	def before_cancel(self):
 		"""Cancelling cash that came into a fund takes it back out: the fund must still have it."""
+		check_not_counted(self.fund, self.posting_date)
+		if self.entry_type == "Cash Transfer":
+			check_not_counted(self.to_fund, self.posting_date)
 		receiving = {"Cash Withdrawal": self.fund, "Cash Transfer": self.to_fund}.get(self.entry_type)
 		if receiving:
 			account = frappe.db.get_value("Petty Cash Fund", receiving, "cash_account")
@@ -218,3 +255,21 @@ class PettyCashEntry(Document):
 			je.flags.from_petty_cash = True
 			je.flags.ignore_permissions = True
 			je.cancel()
+
+
+@frappe.whitelist()
+def acknowledge(entry):
+	"""The custodian of the receiving fund confirms he has the cash of a transfer (still a draft)."""
+	doc = frappe.get_doc("Petty Cash Entry", entry)
+	doc.check_permission("read")
+	if doc.docstatus != 0 or doc.entry_type != "Cash Transfer":
+		frappe.throw(_("Only a Cash Transfer that is not yet approved can be acknowledged."))
+	receiver = custodian_user(doc.to_fund)
+	me = frappe.session.user
+	# A custodian with no login cannot click anything: an Accounts Manager then confirms for him.
+	allowed = (me == receiver) if receiver else ("Accounts Manager" in frappe.get_roles(me))
+	if not allowed:
+		frappe.throw(_("Only the custodian of {0} can acknowledge this transfer.").format(doc.to_fund),
+			title=_("Not Allowed"))
+	doc.db_set({"acknowledged_by": me, "acknowledged_on": now_datetime()})
+	return me

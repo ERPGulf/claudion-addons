@@ -47,6 +47,24 @@ doc_events = {
     },
 }
 
+# Petty cash: a custodian sees only his own funds (petty_cash/permissions.py)
+permission_query_conditions = {
+    "Petty Cash Fund": "claudion_addons.petty_cash.permissions.fund_query",
+    "Petty Cash Entry": "claudion_addons.petty_cash.permissions.entry_query",
+    "Petty Cash Count": "claudion_addons.petty_cash.permissions.count_query",
+}
+has_permission = {
+    "Petty Cash Fund": "claudion_addons.petty_cash.permissions.has_permission",
+    "Petty Cash Entry": "claudion_addons.petty_cash.permissions.has_permission",
+    "Petty Cash Count": "claudion_addons.petty_cash.permissions.has_permission",
+}
+
+# Petty cash: one daily email of what needs attention; sends nothing until a role is set
+# in Petty Cash Settings (petty_cash/alerts.py)
+scheduler_events = {
+    "daily": ["claudion_addons.petty_cash.alerts.send_daily_alert"],
+}
+
 # Apps
 # ------------------
 

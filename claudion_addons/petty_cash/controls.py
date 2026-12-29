@@ -13,7 +13,7 @@ import frappe
 from frappe import _
 from frappe.utils import flt
 
-from claudion_addons.petty_cash.utils import check_active, fund_accounts, fund_of_account, spendable_balance
+from claudion_addons.petty_cash.utils import check_active, fund_accounts, fund_of_account, lock_fund, spendable_balance
 
 
 def journal_entry_validate(doc, method=None):
@@ -48,8 +48,12 @@ def is_advance_return(doc, used):
 
 
 def journal_entry_before_cancel(doc, method=None):
-	if doc.get("petty_cash_entry") and not doc.flags.from_petty_cash:
+	if doc.flags.from_petty_cash:
+		return
+	if doc.get("petty_cash_entry"):
 		frappe.throw(_("This Journal Entry was posted by {0}. Cancel that Petty Cash Entry instead.").format(doc.petty_cash_entry))
+	if doc.get("petty_cash_count"):
+		frappe.throw(_("This Journal Entry was posted by {0}. Cancel that Petty Cash Count instead.").format(doc.petty_cash_count))
 
 
 def payment_entry_validate(doc, method=None):
@@ -68,6 +72,7 @@ def payment_entry_before_submit(doc, method=None):
 	fund = fund_of_account(doc.paid_from)
 	if not fund:
 		return
+	lock_fund(fund.name)
 	available = spendable_balance(doc.paid_from, doc.posting_date)
 	if flt(doc.paid_amount) > available:
 		frappe.throw(_("Fund {0} has only {1} available. This payment needs {2}.").format(

@@ -14,6 +14,7 @@
   "status",
   "default_cost_center",
   "vat_account",
+  "over_short_account",
   "limits_section",
   "imprest_limit",
   "voucher_limit",
@@ -23,7 +24,9 @@
   "accounts_section",
   "bank_accounts",
   "column_break_accounts",
-  "expense_accounts"
+  "expense_accounts",
+  "approval_section",
+  "approval_bands"
  ],
  "fields": [
   {
@@ -46,6 +49,7 @@
   {
    "fieldname": "custodian",
    "fieldtype": "Link",
+   "ignore_user_permissions": 1,
    "in_list_view": 1,
    "in_standard_filter": 1,
    "label": "Custodian",
@@ -93,6 +97,13 @@
    "fieldname": "vat_account",
    "fieldtype": "Link",
    "label": "Input VAT Account",
+   "options": "Account"
+  },
+  {
+   "description": "Where a difference found at a cash count is posted",
+   "fieldname": "over_short_account",
+   "fieldtype": "Link",
+   "label": "Cash Over / Short Account",
    "options": "Account"
   },
   {
@@ -157,10 +168,22 @@
    "fieldtype": "Table",
    "label": "Expense Accounts",
    "options": "Petty Cash Fund Account"
+  },
+  {
+   "description": "Who must approve an entry of this fund, by amount. Empty = whoever the workflow allows. The approver also needs the Approve action in the workflow.",
+   "fieldname": "approval_section",
+   "fieldtype": "Section Break",
+   "label": "Approval by Amount"
+  },
+  {
+   "fieldname": "approval_bands",
+   "fieldtype": "Table",
+   "label": "Approval Bands",
+   "options": "Petty Cash Fund Approval Band"
   }
  ],
  "links": [],
- "modified": "2026-12-29 09:00:00.000000",
+ "modified": "2026-12-29 14:00:00.000000",
  "modified_by": "Administrator",
  "module": "Petty Cash",
  "name": "Petty Cash Fund",

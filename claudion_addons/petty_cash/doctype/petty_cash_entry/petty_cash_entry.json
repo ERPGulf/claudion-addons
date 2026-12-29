@@ -17,6 +17,9 @@
   "to_fund",
   "reference_no",
   "reference_date",
+  "slip",
+  "acknowledged_by",
+  "acknowledged_on",
   "lines_section",
   "lines",
   "amount_section",
@@ -113,13 +116,41 @@
    "depends_on": "eval:['Cash Withdrawal','Bank Deposit'].includes(doc.entry_type)",
    "fieldname": "reference_no",
    "fieldtype": "Data",
-   "label": "Cheque / Slip No"
+   "label": "Cheque / Slip No",
+   "mandatory_depends_on": "eval:['Cash Withdrawal','Bank Deposit'].includes(doc.entry_type)",
+   "description": "Cheque or withdrawal reference; for a deposit, the deposit slip number"
   },
   {
-   "depends_on": "eval:doc.reference_no",
+   "depends_on": "eval:['Cash Withdrawal','Bank Deposit'].includes(doc.entry_type)",
    "fieldname": "reference_date",
    "fieldtype": "Date",
-   "label": "Cheque / Slip Date"
+   "label": "Cheque / Slip Date",
+   "mandatory_depends_on": "eval:doc.entry_type=='Cash Withdrawal'"
+  },
+  {
+   "depends_on": "eval:doc.entry_type=='Bank Deposit'",
+   "fieldname": "slip",
+   "fieldtype": "Attach",
+   "label": "Deposit Slip",
+   "mandatory_depends_on": "eval:doc.entry_type=='Bank Deposit'"
+  },
+  {
+   "depends_on": "eval:doc.entry_type=='Cash Transfer'",
+   "description": "The custodian of the receiving fund confirms he has the cash, before the transfer can be approved.",
+   "fieldname": "acknowledged_by",
+   "fieldtype": "Link",
+   "label": "Receipt Acknowledged By",
+   "no_copy": 1,
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "depends_on": "eval:doc.acknowledged_by",
+   "fieldname": "acknowledged_on",
+   "fieldtype": "Datetime",
+   "label": "Acknowledged On",
+   "no_copy": 1,
+   "read_only": 1
   },
   {
    "depends_on": "eval:doc.entry_type=='Expense Voucher'",
@@ -180,7 +211,7 @@
  ],
  "is_submittable": 1,
  "links": [],
- "modified": "2026-12-29 09:00:00.000000",
+ "modified": "2026-12-29 14:00:00.000000",
  "modified_by": "Administrator",
  "module": "Petty Cash",
  "name": "Petty Cash Entry",

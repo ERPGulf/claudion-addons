@@ -7,3 +7,4 @@ claudion_addons.petty_cash.patches.create_custodian_role
 # Patches added in this section will be executed after doctypes are migrated
 claudion_addons.supplier_payment_request.patches.create_default_workflow
 claudion_addons.petty_cash.patches.create_petty_cash
+claudion_addons.petty_cash.patches.create_petty_cash_count

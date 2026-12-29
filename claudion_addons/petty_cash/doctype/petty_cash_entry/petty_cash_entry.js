@@ -19,6 +19,20 @@ frappe.ui.form.on("Petty Cash Entry", {
 		frm.set_query("project", "lines", () => ({ filters: { company: frm.doc.company } }));
 	},
 
+	refresh(frm) {
+		// The receiving custodian confirms he has the cash, before a transfer can be approved.
+		// Whether this user may do so is decided on the server.
+		if (frm.doc.docstatus === 0 && !frm.is_new() && frm.doc.entry_type === "Cash Transfer" && !frm.doc.acknowledged_by) {
+			frm.add_custom_button(__("Acknowledge Receipt"), () => {
+				frappe.call({
+					method: "claudion_addons.petty_cash.doctype.petty_cash_entry.petty_cash_entry.acknowledge",
+					args: { entry: frm.doc.name },
+					callback: () => frm.reload_doc(),
+				});
+			}).addClass("btn-primary");
+		}
+	},
+
 	async fund(frm) {
 		if (!frm.doc.fund) return;
 		// default bank of the fund, for withdrawals and deposits

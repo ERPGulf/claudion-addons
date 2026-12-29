@@ -5,9 +5,9 @@
 
 import frappe
 from frappe import _
-from frappe.utils import flt
+from frappe.utils import date_diff, flt, today
 
-from claudion_addons.petty_cash.utils import fund_balance
+from claudion_addons.petty_cash.utils import fund_balance, last_count_date, settings
 
 
 def execute(filters=None):
@@ -16,10 +16,14 @@ def execute(filters=None):
 	funds = frappe.get_all("Petty Cash Fund", filters=conditions,
 		fields=["name", "custodian", "custodian_name", "cash_account", "status", "imprest_limit"], order_by="name")
 	data = []
+	count_every = flt(settings().count_frequency_days)
 	for f in funds:
 		balance = fund_balance(f.cash_account, filters.as_on)
+		counted = last_count_date(f.name)
+		overdue = f.status == "Active" and bool(balance) and (not counted or date_diff(today(), counted) > count_every)
 		data.append({**f, "balance": balance, "top_up": max(flt(f.imprest_limit) - balance, 0),
-			"used_pct": (1 - balance / flt(f.imprest_limit)) * 100 if flt(f.imprest_limit) else 0})
+			"used_pct": (1 - balance / flt(f.imprest_limit)) * 100 if flt(f.imprest_limit) else 0,
+			"last_count": counted, "count_due": _("Overdue") if overdue else ""})
 	return columns(), data
 
 
@@ -33,4 +37,6 @@ def columns():
 		{"fieldname": "balance", "label": _("Cash Held"), "fieldtype": "Currency", "width": 130},
 		{"fieldname": "top_up", "label": _("Top-up Needed"), "fieldtype": "Currency", "width": 130},
 		{"fieldname": "used_pct", "label": _("Used %"), "fieldtype": "Percent", "width": 90},
+		{"fieldname": "last_count", "label": _("Last Count"), "fieldtype": "Date", "width": 110},
+		{"fieldname": "count_due", "label": _("Count"), "fieldtype": "Data", "width": 90},
 	]

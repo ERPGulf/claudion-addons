@@ -1,0 +1,97 @@
+{
+ "actions": [],
+ "creation": "2026-12-29 14:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "backdating_days",
+  "count_frequency_days",
+  "difference_reason_above",
+  "column_break_settings",
+  "low_balance_percent",
+  "deposit_unmatched_days",
+  "alert_role"
+ ],
+ "fields": [
+  {
+   "default": "3",
+   "description": "An entry may be dated at most this many days back. 0 = no limit. Users with the role Petty Cash Backdating are not limited.",
+   "fieldname": "backdating_days",
+   "fieldtype": "Int",
+   "label": "Backdating Allowed (Days)"
+  },
+  {
+   "default": "7",
+   "description": "A fund not counted within this many days is shown as overdue.",
+   "fieldname": "count_frequency_days",
+   "fieldtype": "Int",
+   "label": "Cash Count Every (Days)"
+  },
+  {
+   "default": "50",
+   "fieldname": "difference_reason_above",
+   "fieldtype": "Currency",
+   "label": "Count Difference Needs a Reason Above"
+  },
+  {
+   "fieldname": "column_break_settings",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "20",
+   "fieldname": "low_balance_percent",
+   "fieldtype": "Percent",
+   "label": "Low Balance Below (% of Float)"
+  },
+  {
+   "default": "3",
+   "description": "A bank deposit not cleared in bank reconciliation after this many days is reported.",
+   "fieldname": "deposit_unmatched_days",
+   "fieldtype": "Int",
+   "label": "Deposit Not Cleared After (Days)"
+  },
+  {
+   "description": "Users with this role get one daily email listing low funds, overdue counts, transfers awaiting acknowledgement and deposits not cleared. Empty = no email.",
+   "fieldname": "alert_role",
+   "fieldtype": "Link",
+   "label": "Send Daily Alert To Role",
+   "options": "Role"
+  }
+ ],
+ "issingle": 1,
+ "links": [],
+ "modified": "2026-12-29 14:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Petty Cash",
+ "name": "Petty Cash Settings",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Accounts Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": []
+}
