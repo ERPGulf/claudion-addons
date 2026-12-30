@@ -7,6 +7,7 @@ import frappe
 from frappe import _
 from frappe.utils import date_diff, flt, today
 
+from claudion_addons.petty_cash.permissions import is_restricted, own_funds
 from claudion_addons.petty_cash.utils import fund_balance, last_count_date, settings
 
 
@@ -15,6 +16,10 @@ def execute(filters=None):
 	conditions = {k: filters[k] for k in ("company", "status") if filters.get(k)}
 	funds = frappe.get_all("Petty Cash Fund", filters=conditions,
 		fields=["name", "custodian", "custodian_name", "cash_account", "status", "imprest_limit"], order_by="name")
+	if is_restricted():
+		# a custodian sees his own funds here too, not everyone's
+		mine = set(own_funds())
+		funds = [f for f in funds if f.name in mine]
 	data = []
 	count_every = flt(settings().count_frequency_days)
 	for f in funds:

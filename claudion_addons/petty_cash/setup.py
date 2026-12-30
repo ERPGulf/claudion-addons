@@ -66,15 +66,22 @@ def give_custodian_read_access():
 	only on a site that actually has a Petty Cash Fund (see PettyCashFund.after_insert), so
 	sites not using petty cash keep their permissions exactly as they are.
 	"""
-	from frappe.permissions import add_permission, update_permission_property
+	from frappe.core.doctype.doctype.doctype import validate_permissions_for_doctype
+	from frappe.permissions import setup_custom_perms
 
 	for doctype in ("Account", "Cost Center", "Project"):
 		if frappe.db.exists("Custom DocPerm", {"parent": doctype, "role": CUSTODIAN_ROLE}) or frappe.db.exists(
 			"DocPerm", {"parent": doctype, "role": CUSTODIAN_ROLE}
 		):
 			continue
-		add_permission(doctype, CUSTODIAN_ROLE, 0)
-		update_permission_property(doctype, CUSTODIAN_ROLE, 0, "select", 1)
+		# written directly, not with add_permission: the first fund is usually created by an
+		# Accounts Manager, who may not edit permission rules himself
+		setup_custom_perms(doctype)
+		frappe.get_doc({
+			"doctype": "Custom DocPerm", "parent": doctype, "parenttype": "DocType", "parentfield": "permissions",
+			"role": CUSTODIAN_ROLE, "permlevel": 0, "read": 1, "select": 1,
+		}).insert(ignore_permissions=True)
+		validate_permissions_for_doctype(doctype)
 
 
 def create_default_workflow():

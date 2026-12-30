@@ -92,7 +92,6 @@
    "reqd": 1
   },
   {
-   "fetch_from": "witness.employee_name",
    "fieldname": "witness_name",
    "fieldtype": "Data",
    "label": "Witness Name",
@@ -173,7 +172,7 @@
  ],
  "is_submittable": 1,
  "links": [],
- "modified": "2026-12-29 14:00:00.000000",
+ "modified": "2026-12-30 10:00:00.000000",
  "modified_by": "Administrator",
  "module": "Petty Cash",
  "name": "Petty Cash Count",

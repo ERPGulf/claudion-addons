@@ -30,9 +30,12 @@ class PettyCashCount(Document):
 
 		if self.witness == fund.custodian:
 			frappe.throw(_("The witness must be someone other than the custodian."))
-		witness = frappe.db.get_value("Employee", self.witness, ["status", "company"], as_dict=True)
+		witness = frappe.db.get_value("Employee", self.witness, ["status", "company", "employee_name", "user_id"], as_dict=True)
 		if not witness or witness.status != "Active" or witness.company != self.company:
 			frappe.throw(_("The witness must be an Active employee of {0}.").format(self.company))
+		if witness.user_id and witness.user_id == self.counted_by:
+			frappe.throw(_("The witness must be someone other than the person who counted the cash."))
+		self.witness_name = witness.employee_name
 
 		later = frappe.db.get_value("Petty Cash Count",
 			{"fund": self.fund, "docstatus": 1, "count_date": [">", self.count_date], "name": ["!=", self.name]})

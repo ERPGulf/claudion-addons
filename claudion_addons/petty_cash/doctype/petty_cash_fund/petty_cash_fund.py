@@ -34,11 +34,12 @@ class PettyCashFund(Document):
 		self.validate_closing()
 
 	def validate_custodian(self):
-		emp = frappe.db.get_value("Employee", self.custodian, ["status", "company"], as_dict=True)
+		emp = frappe.db.get_value("Employee", self.custodian, ["status", "company", "employee_name"], as_dict=True)
 		if not emp or emp.status != "Active":
 			frappe.throw(_("Custodian {0} is not an Active employee.").format(self.custodian))
 		if emp.company != self.company:
 			frappe.throw(_("Custodian {0} belongs to company {1}, not {2}.").format(self.custodian, emp.company, self.company))
+		self.custodian_name = emp.employee_name
 
 	def validate_cash_account(self):
 		acc = _account(self.cash_account)

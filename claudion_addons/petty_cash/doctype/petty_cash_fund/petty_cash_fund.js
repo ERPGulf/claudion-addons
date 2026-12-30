@@ -10,7 +10,16 @@ frappe.ui.form.on("Petty Cash Fund", {
 		frm.set_query("default_cost_center", of_company({}));
 		frm.set_query("bank_account", "bank_accounts", of_company({ account_type: "Bank" }));
 		frm.set_query("account", "expense_accounts", of_company({ root_type: "Expense" }));
-		frm.set_query("custodian", () => ({ filters: { company: frm.doc.company, status: "Active" } }));
+		frm.set_query("custodian", () => ({
+			query: "claudion_addons.petty_cash.queries.employees",
+			filters: { company: frm.doc.company },
+		}));
+	},
+
+	custodian(frm) {
+		if (!frm.doc.custodian) return frm.set_value("custodian_name", "");
+		frappe.call("claudion_addons.petty_cash.queries.employee_name", { employee: frm.doc.custodian })
+			.then((r) => frm.set_value("custodian_name", r.message || ""));
 	},
 
 	refresh(frm) {

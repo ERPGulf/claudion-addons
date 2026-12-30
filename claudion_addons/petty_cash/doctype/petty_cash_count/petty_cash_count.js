@@ -6,7 +6,16 @@ const PCC_DENOMINATIONS = [500, 200, 100, 50, 20, 10, 5, 1, 0.5, 0.25, 0.1, 0.05
 frappe.ui.form.on("Petty Cash Count", {
 	setup(frm) {
 		frm.set_query("fund", () => ({ filters: { status: ["!=", "Closed"] } }));
-		frm.set_query("witness", () => ({ filters: { company: frm.doc.company, status: "Active" } }));
+		frm.set_query("witness", () => ({
+			query: "claudion_addons.petty_cash.queries.employees",
+			filters: { company: frm.doc.company },
+		}));
+	},
+
+	witness(frm) {
+		if (!frm.doc.witness) return frm.set_value("witness_name", "");
+		frappe.call("claudion_addons.petty_cash.queries.employee_name", { employee: frm.doc.witness })
+			.then((r) => frm.set_value("witness_name", r.message || ""));
 	},
 
 	onload(frm) {

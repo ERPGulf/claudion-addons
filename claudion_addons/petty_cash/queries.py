@@ -27,3 +27,28 @@ def fund_expense_accounts(doctype, txt, searchfield, start, page_len, filters):
 		conditions["name"] = ["in", allowed]
 	return frappe.get_all("Account", filters=conditions, or_filters={"name": ["like", f"%{txt}%"], "account_name": ["like", f"%{txt}%"]},
 		fields=["name", "account_name"], start=start, page_length=page_len, as_list=True)
+
+
+@frappe.whitelist()
+@frappe.validate_and_sanitize_search_inputs
+def employees(doctype, txt, searchfield, start, page_len, filters):
+	"""Active employees of a company, for the Custodian and Witness pickers.
+
+	Accounts users and custodians often have no permission on Employee, so the standard picker
+	shows them nothing. This lists number and name only, to users who may open petty cash.
+	"""
+	if not frappe.has_permission("Petty Cash Fund", "read"):
+		return []
+	conditions = {"company": filters.get("company"), "status": "Active"}
+	if filters.get("exclude"):
+		conditions["name"] = ["!=", filters.get("exclude")]
+	return frappe.get_all("Employee", filters=conditions, or_filters={"name": ["like", f"%{txt}%"], "employee_name": ["like", f"%{txt}%"]},
+		fields=["name", "employee_name"], order_by="employee_name", start=start, page_length=page_len, as_list=True)
+
+
+@frappe.whitelist()
+def employee_name(employee: str):
+	"""Name of an employee, to show beside the Custodian or Witness as soon as one is picked."""
+	if not frappe.has_permission("Petty Cash Fund", "read"):
+		return None
+	return frappe.db.get_value("Employee", employee, "employee_name")

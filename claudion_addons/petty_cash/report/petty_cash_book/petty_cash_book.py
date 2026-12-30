@@ -12,6 +12,7 @@ from claudion_addons.petty_cash.utils import fund_balance
 
 def execute(filters=None):
 	filters = frappe._dict(filters or {})
+	frappe.has_permission("Petty Cash Fund", "read", filters.fund, throw=True)
 	account = frappe.db.get_value("Petty Cash Fund", filters.fund, "cash_account")
 	opening = fund_balance(account, frappe.utils.add_days(filters.from_date, -1))
 	rows = frappe.get_all("GL Entry",
